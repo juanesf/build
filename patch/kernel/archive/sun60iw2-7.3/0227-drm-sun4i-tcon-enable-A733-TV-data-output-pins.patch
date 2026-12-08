@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Codex <codex@local>
+From: Juan Sanchez <juanesf91@gmail.com>
 Date: Mon, 7 Dec 2026 00:30:00 -0300
 Subject: [PATCH] drm/sun4i: tcon: enable A733 TV output pins and VT timing
 
@@ -9,7 +9,8 @@ total vertical timing (VT) to TV_BASIC1_REG (0x98) instead of X/Y.
 Add an A733 TCON TV quirk to write VT to 0x98 and clear
 TV_IO_TRI/DATA_IO_TRI0/1 on mode set.
 
-Signed-off-by: Codex <codex@local>
+Signed-off-by: Juan Sanchez <juanesf91@gmail.com>
+Assisted-by: OpenCode (Gemini 4 Hydrogen) <noreply@opencode.ai>
 ---
  drivers/gpu/drm/sun4i/sun4i_tcon.c | 29 +++++++++++++++++++++++++++--
  drivers/gpu/drm/sun4i/sun4i_tcon.h |  4 ++++

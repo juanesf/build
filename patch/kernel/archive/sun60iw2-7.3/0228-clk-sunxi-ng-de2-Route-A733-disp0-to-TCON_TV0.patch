@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Codex <codex@local>
+From: Juan Sanchez <juanesf91@gmail.com>
 Date: Mon, 7 Dec 2026 01:00:00 -0300
 Subject: [PATCH] clk: sunxi-ng: de2: route A733 disp0 to TCON_TV0
 
@@ -9,7 +9,8 @@ consumed.
 
 Route display 0 to TCON_TV0 (index 4) during A733 DE33 clock probe.
 
-Signed-off-by: Codex <codex@local>
+Signed-off-by: Juan Sanchez <juanesf91@gmail.com>
+Assisted-by: OpenCode (Gemini 4 Hydrogen) <noreply@opencode.ai>
 ---
  drivers/clk/sunxi-ng/ccu-sun8i-de2.c | 9 +++++++++
  1 file changed, 9 insertions(+)
