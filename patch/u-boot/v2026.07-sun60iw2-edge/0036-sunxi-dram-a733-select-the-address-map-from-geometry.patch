@@ -426,7 +426,46 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  
  	printf("Applying dual-channel uMCTL2 configuration (2x %u static + math timing)...\n",
  	       (unsigned int)ARRAY_SIZE(dram_stage2_pre_imem_channel));
-@@ -2591,6 +2767,46 @@ static u8 a733_read_mr(u32 ch, u32 rank, u32 mr_addr)
+@@ -2286,38 +2462,6 @@ static bool a733_check_mem_valid(uintptr_t addr)
+ 	return (readback == 0xedcba987);
+ }
+ 
+-/**
+- * a733_check_mem_match() - Check if two addresses alias to the same DRAM cells
+- * @addr1: First physical address
+- * @addr2: Second physical address
+- *
+- * Writes distinct patterns to both addresses and verifies if writing to
+- * addr2 modified the contents at addr1 (indicating address wraparound/aliasing).
+- * Restores original contents.
+- *
+- * Return: true if addresses alias to the same physical memory, false otherwise.
+- */
+-static bool a733_check_mem_match(uintptr_t addr1, uintptr_t addr2)
+-{
+-	u32 val1, val2;
+-	bool match;
+-
+-	val1 = readl(IOMEM(addr1));
+-	val2 = readl(IOMEM(addr2));
+-
+-	writel(0x55aa55aa, IOMEM(addr1));
+-	writel(0xaa55aa55, IOMEM(addr2));
+-	dsb();
+-
+-	match = (readl(IOMEM(addr1)) == 0xaa55aa55);
+-
+-	writel(val1, IOMEM(addr1));
+-	writel(val2, IOMEM(addr2));
+-	dsb();
+-
+-	return match;
+-}
+-
+ #define A733_STRESS_WINDOW	SZ_256K
+ 
+ /*
+@@ -2591,6 +2735,52 @@ static u8 a733_read_mr(u32 ch, u32 rank, u32 mr_addr)
  	return (readl(data_reg) >> 8) & 0xff;
  }
  
@@ -436,35 +475,41 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
 + * @offset: Byte offset from @base to probe
 + * @test_off: Byte offset of the 16-word test window
 + *
-+ * Writes a pattern at @base + @test_off and reads it back at the probe
-+ * address. A readback mismatch means the probe aliases to base or is not
-+ * populated. Restores the original words before returning.
++ * Writes distinct patterns at the base window and at the probe address.
++ * Both patterns must remain in place. A mismatch means the probe aliases
++ * to base or is not populated. Restores the original words.
 + *
 + * Return: true if the probe address holds independent memory.
 + */
 +static bool a733_mem_region_present(uintptr_t base, u64 offset,
 +				    uintptr_t test_off)
 +{
-+	u32 saved[16];
++	u32 saved_src[16], saved_dst[16];
 +	uintptr_t src = base + test_off;
 +	uintptr_t dst = base + (uintptr_t)offset + test_off;
 +	bool present = true;
 +
 +	for (int i = 0; i < 16; i++) {
-+		saved[i] = readl(IOMEM(src + i * 4));
++		saved_src[i] = readl(IOMEM(src + i * 4));
++		saved_dst[i] = readl(IOMEM(dst + i * 4));
 +		writel(0x5aa55aa5u + i, IOMEM(src + i * 4));
++		writel(0xa55aa55au ^ i, IOMEM(dst + i * 4));
 +	}
 +	dsb();
 +
 +	for (int i = 0; i < 16; i++) {
-+		if (readl(IOMEM(dst + i * 4)) != 0x5aa55aa5u + i) {
++		if (readl(IOMEM(src + i * 4)) != 0x5aa55aa5u + i ||
++		    readl(IOMEM(dst + i * 4)) != (0xa55aa55au ^ i)) {
 +			present = false;
 +			break;
 +		}
 +	}
 +
-+	for (int i = 0; i < 16; i++)
-+		writel(saved[i], IOMEM(src + i * 4));
++	/* Restore the destination first so an alias cannot retain stale data. */
++	for (int i = 15; i >= 0; i--) {
++		writel(saved_dst[i], IOMEM(dst + i * 4));
++		writel(saved_src[i], IOMEM(src + i * 4));
++	}
 +	dsb();
 +
 +	return present;
@@ -473,7 +518,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  /**
   * sun60i_a733_auto_detect_geometry() - Dynamically probe physical DRAM capacity and geometry
   * @para: Pointer to DRAM parameter structure to update with probed geometry
-@@ -2602,8 +2818,8 @@ static u8 a733_read_mr(u32 ch, u32 rank, u32 mr_addr)
+@@ -2602,8 +2792,8 @@ static u8 a733_read_mr(u32 ch, u32 rank, u32 mr_addr)
   *    (Samsung, SK Hynix, CXMT, Micron).
   * 2. Interrogates JEDEC Mode Register 8 (MR8) to decode physical silicon die
   *    density (16Gb, 24Gb non-power-of-two 3/4 density, or 32Gb).
@@ -484,7 +529,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
   * 4. Verifies physical retention at base memory before committing parameters.
   */
  static void sun60i_a733_auto_detect_geometry(struct dram_para *para)
-@@ -2655,11 +2871,26 @@ static void sun60i_a733_auto_detect_geometry(struct dram_para *para)
+@@ -2655,11 +2845,26 @@ static void sun60i_a733_auto_detect_geometry(struct dram_para *para)
  	printf("DRAM: LPDDR5 %s (MR5=0x%02x, MR8=0x%02x, density_code=0x%x)\n",
  	       mfr_str, mr5, mr8, density_code);
  
@@ -515,7 +560,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  
  	para->ranks = rank2_present ? 2 : 1;
  	para->cols = 10;
-@@ -2717,10 +2948,44 @@ static void a733_invalidate_training_cache(void)
+@@ -2717,10 +2922,44 @@ static void a733_invalidate_training_cache(void)
  	spi0_deinit();
  }
  
@@ -561,7 +606,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  	int ret;
  
  	struct dram_para para = {
-@@ -2775,20 +3040,26 @@ unsigned long sunxi_dram_init(void)
+@@ -2775,20 +3014,26 @@ unsigned long sunxi_dram_init(void)
  	    rtc_magic == DRAM_CACHE_MAGIC) {
  		printf("DRAM [Tier 1]: uMCTL2 already in NORMAL MODE (STAT ch0=0x%x, ch1=0x%x)!\n", stat0, stat1);
  		if (a733_quick_dram_verify()) {
@@ -597,7 +642,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  		}
  	}
  
-@@ -2798,65 +3069,104 @@ unsigned long sunxi_dram_init(void)
+@@ -2798,65 +3043,104 @@ unsigned long sunxi_dram_init(void)
  		return 0;
  
  	/* Stage 1: CCU, DMC, uMCTL2 Channel 0/1 setup (missed by emulator) */
@@ -746,7 +791,7 @@ Assisted-by: OpenCode (Big Pickle) <noreply@opencode.ai>
  			hang();
  		}
  	}
-@@ -2867,54 +3177,95 @@ unsigned long sunxi_dram_init(void)
+@@ -2867,54 +3151,95 @@ unsigned long sunxi_dram_init(void)
  	size = sun60i_a733_calc_dram_size(&para);
  
  	/*
