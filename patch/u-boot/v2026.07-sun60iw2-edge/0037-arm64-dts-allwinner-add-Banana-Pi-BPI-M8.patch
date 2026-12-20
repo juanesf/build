@@ -1,0 +1,357 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juan Sanchez <juanesf91@gmail.com>
+Date: Sun, 20 Dec 2026 00:00:00 +0000
+Subject: [PATCH] arm64: dts: allwinner: add Banana Pi BPI-M8
+
+Add BPI-M8 support on top of the A733 port. The defconfig uses the
+BPI-M8 2400 MHz LPDDR5 settings from the vendor sys_config.
+DRAM training still needs hardware validation.
+
+Signed-off-by: Juan Sanchez <juanesf91@gmail.com>
+---
+diff --git a/configs/bananapi_m8_defconfig b/configs/bananapi_m8_defconfig
+new file mode 100644
+index 0000000..06cd72c
+--- /dev/null
++++ b/configs/bananapi_m8_defconfig
+@@ -0,0 +1,115 @@
++CONFIG_ARM=y
++CONFIG_ARCH_SUNXI=y
++CONFIG_DEFAULT_DEVICE_TREE="allwinner/sun60i-a733-bananapi-m8"
++CONFIG_SPL=y
++CONFIG_ARMV8_SPL_EXCEPTION_VECTORS=y
++CONFIG_SPL_SPI_SUNXI=y
++CONFIG_SPL_MAX_SIZE=0x48000
++CONFIG_SPL_STACK=0x98000
++CONFIG_MACH_SUN60I_A733=y
++CONFIG_SUNXI_DRAM_A733_LPDDR5=y
++CONFIG_DRAM_CLK=2400
++CONFIG_DRAM_SUNXI_DX_ODT=0x0e0e0e0e
++CONFIG_DRAM_SUNXI_DX_DRI=0x0f0f0f0f
++CONFIG_DRAM_SUNXI_CA_DRI=0x0e0f
++CONFIG_DRAM_SUNXI_ODT_EN=0x84848484
++CONFIG_DRAM_SUNXI_TPR0=0x4040
++CONFIG_DRAM_SUNXI_TPR1=0x0
++CONFIG_DRAM_SUNXI_TPR2=0x170b0703
++CONFIG_DRAM_SUNXI_TPR3=0x3800
++CONFIG_DRAM_SUNXI_TPR6=0x3514
++CONFIG_DRAM_SUNXI_TPR10=0x325f0000
++CONFIG_DRAM_SUNXI_TPR11=0x0
++CONFIG_DRAM_SUNXI_TPR12=0x0
++CONFIG_DRAM_SUNXI_TPR13=0x65
++CONFIG_DRAM_SUNXI_TPR14=0x0
++CONFIG_SUNXI_FDT_FIXUP_MEMORY=y
++CONFIG_MMC_SUNXI_SLOT_EXTRA=2
++CONFIG_SUPPORT_EMMC_BOOT=y
++CONFIG_R_I2C_ENABLE=y
++CONFIG_SPL_I2C=y
++CONFIG_SPL_SYS_I2C_LEGACY=y
++CONFIG_SYS_I2C_MVTWSI=y
++CONFIG_SYS_I2C_SLAVE=0x7f
++CONFIG_SYS_I2C_SPEED=400000
++CONFIG_USB=y
++CONFIG_DM_USB=y
++CONFIG_USB_STORAGE=y
++CONFIG_USB_KEYBOARD=y
++CONFIG_USB_HOST=y
++CONFIG_USB_EHCI_HCD=y
++CONFIG_USB_EHCI_GENERIC=y
++CONFIG_USB_OHCI_HCD=y
++CONFIG_USB_OHCI_GENERIC=y
++CONFIG_USB_XHCI_HCD=y
++CONFIG_USB_XHCI_DWC3=y
++CONFIG_USB_DWC3=y
++CONFIG_USB_DWC3_GENERIC=y
++CONFIG_PHY_SUN4I_USB=y
++CONFIG_DM_REGULATOR=y
++CONFIG_DM_REGULATOR_FIXED=y
++CONFIG_CMD_USB=y
++CONFIG_DM_MDIO=y
++CONFIG_DM_ETH_PHY=y
++CONFIG_DWC_ETH_QOS=y
++CONFIG_DWC_ETH_QOS_SUNXI=y
++CONFIG_RGMII=y
++CONFIG_PHY_MOTORCOMM=y
++CONFIG_PHY_GIGE=y
++CONFIG_CMD_MII=y
++CONFIG_CMD_MDIO=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_DHCP=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_CMD_PART=y
++CONFIG_DOS_PARTITION=y
++CONFIG_EFI_PARTITION=y
++CONFIG_PARTITION_UUIDS=y
++CONFIG_CMD_FAT=y
++CONFIG_CMD_EXT4=y
++CONFIG_FS_FAT=y
++CONFIG_FS_EXT4=y
++CONFIG_PCI=y
++CONFIG_DM_PCI=y
++CONFIG_PCIE_DW_SUNXI=y
++CONFIG_NVME=y
++CONFIG_NVME_PCI=y
++CONFIG_CMD_PCI=y
++CONFIG_CMD_NVME=y
++CONFIG_DM_I2C=y
++CONFIG_CMD_I2C=y
++CONFIG_DM_RNG=y
++CONFIG_RNG_SUN8I_CE=y
++CONFIG_CMD_RNG=y
++CONFIG_DM_THERMAL=y
++CONFIG_SUN8I_THERMAL=y
++CONFIG_CMD_TEMPERATURE=y
++CONFIG_ADC=y
++CONFIG_ADC_SUN20I=y
++CONFIG_CMD_ADC=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_SPI_SUNXI=y
++CONFIG_MTD=y
++CONFIG_DM_MTD=y
++CONFIG_DM_SPI_FLASH=y
++CONFIG_SPI_FLASH=y
++CONFIG_SPI_FLASH_SFDP_SUPPORT=y
++CONFIG_SPI_FLASH_MACRONIX=y
++CONFIG_SPI_FLASH_WINBOND=y
++CONFIG_SPI_FLASH_GIGADEVICE=y
++CONFIG_SPI_FLASH_XMC=y
++CONFIG_SPI_FLASH_EON=y
++CONFIG_SPI_FLASH_ISSI=y
++CONFIG_SPI_FLASH_SPANSION=y
++CONFIG_SPI_FLASH_STMICRO=y
++CONFIG_SPI_FLASH_SST=y
++CONFIG_SPI_FLASH_MTD=y
++CONFIG_ENV_OFFSET=0x200000
++CONFIG_ENV_SIZE=0x20000
++CONFIG_CMD_SF=y
++CONFIG_CMD_SPI=y
++CONFIG_CMD_SMC=y
++CONFIG_BOOTDELAY=3
++CONFIG_EXT4_WRITE=y
++CONFIG_CMD_EXT4_WRITE=y
+diff --git a/dts/upstream/src/arm64/allwinner/sun60i-a733-bananapi-m8.dts b/dts/upstream/src/arm64/allwinner/sun60i-a733-bananapi-m8.dts
+new file mode 100644
+index 0000000..939329c
+--- /dev/null
++++ b/dts/upstream/src/arm64/allwinner/sun60i-a733-bananapi-m8.dts
+@@ -0,0 +1,219 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
++/*
++ * Banana Pi BPI-M8.
++ *
++ * Based on the BPI-M8 V1.0 schematic and the BPI vendor U-Boot DTS.
++ */
++
++/dts-v1/;
++
++#include "sun60i-a733.dtsi"
++
++#include <dt-bindings/gpio/gpio.h>
++
++/ {
++	model = "Banana Pi BPI-M8";
++	compatible = "sinovoip,bpi-m8", "allwinner,sun60i-a733";
++
++	aliases {
++		ethernet0 = &gmac0;
++		serial0 = &uart0;
++		mmc0 = &mmc0;
++		mmc2 = &mmc2;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++
++	reg_vcc5v: vcc5v {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc-5v";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		regulator-always-on;
++	};
++
++	/* CH334F hub downstream ports D1/D2 VBUS. */
++	reg_usb_hub_d12_vbus: usb-hub-d12-vbus {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc5v0-usb-hub-d12";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		vin-supply = <&reg_vcc5v>;
++		gpio = <&r_pio 0 3 GPIO_ACTIVE_HIGH>; /* PL3 */
++		enable-active-high;
++		regulator-always-on;
++	};
++
++	/* CH334F hub downstream port D3 and the USB3 SS port VBUS. */
++	reg_usb3_hub_d3_vbus: usb3-hub-d3-vbus {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc5v0-usb3-hub-d3";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		vin-supply = <&reg_vcc5v>;
++		gpio = <&r_pio 0 2 GPIO_ACTIVE_HIGH>; /* PL2 */
++		enable-active-high;
++		regulator-always-on;
++	};
++};
++
++&pio {
++	gmac0_bpi_pins: gmac0-bpi-pins {
++		pins = "PH0", "PH1", "PH2", "PH3", "PH4", "PH5",
++		       "PH6", "PH7", "PH8", "PH9", "PH10", "PH11",
++		       "PH12", "PH13", "PH14";
++		allwinner,pinmux = <5>;
++		function = "gmac0";
++		drive-strength = <40>;
++		bias-disable;
++	};
++};
++
++&uart0 {
++	pinctrl-0 = <&uart0_pb_pins>;
++	clock-frequency = <24000000>;
++	status = "okay";
++};
++
++&mmc0 {
++	pinctrl-0 = <&mmc0_pins>;
++	cd-gpios = <&pio 5 6 GPIO_ACTIVE_LOW>;	/* PF6 */
++	bus-width = <4>;
++	vmmc-supply = <&reg_swout2>;
++	status = "okay";
++};
++
++&mmc2 {
++	pinctrl-0 = <&mmc2_pins>;
++	bus-width = <8>;
++	non-removable;
++	vmmc-supply = <&reg_swout2>;
++	vqmmc-supply = <&reg_cldo5>;
++	status = "okay";
++};
++
++&r_i2c0 {
++	status = "okay";
++
++	axp318w: pmic@36 {
++		compatible = "x-powers,axp318w";
++		reg = <0x36>;
++
++		regulators {
++			reg_dcdc1: dcdc1 {
++				regulator-name = "vcc-3v3";
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			reg_bldo5: bldo5 {
++				regulator-name = "vcc-pg";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			reg_cldo5: cldo5 {
++				regulator-name = "vcc-1v8-pc-pf";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			reg_dldo2: dldo2 {
++				regulator-name = "vcc-ph";
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			reg_swout2: swout2 {
++				regulator-name = "vcc-3v3-card";
++				regulator-always-on;
++				regulator-boot-on;
++			};
++		};
++	};
++};
++
++&gmac0 {
++	pinctrl-0 = <&gmac0_bpi_pins>;
++	phy-mode = "rgmii";
++	phy-handle = <&phy0>;
++	snps,reset-gpio = <&pio 7 16 GPIO_ACTIVE_LOW>;	/* PH16 */
++	snps,reset-delays-us = <0 10000 150000>;
++	tx-internal-delay-ps = <1200>;
++	rx-internal-delay-ps = <2100>;
++	status = "okay";
++
++	mdio0: mdio {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		phy0: ethernet-phy@1 {
++			compatible = "ethernet-phy-id001c.c916",
++				     "ethernet-phy-ieee802.3-c22";
++			reg = <1>;
++		};
++	};
++};
++
++&usbphy {
++	usb1_vbus-supply = <&reg_usb_hub_d12_vbus>;
++	usb2_vbus-supply = <&reg_usb3_hub_d3_vbus>;
++	status = "okay";
++};
++
++&ehci0 {
++	status = "okay";
++};
++
++&ohci0 {
++	status = "okay";
++};
++
++&ehci1 {
++	vbus-supply = <&reg_usb_hub_d12_vbus>;
++	status = "okay";
++};
++
++&ohci1 {
++	vbus-supply = <&reg_usb_hub_d12_vbus>;
++	status = "okay";
++};
++
++&dwc3 {
++	dr_mode = "host";
++	vbus-supply = <&reg_usb3_hub_d3_vbus>;
++	status = "okay";
++};
++
++&pcie_rc {
++	power-gpios = <&pio 4 15 GPIO_ACTIVE_HIGH>;	/* PE15 */
++	reset-gpios = <&pio 4 13 GPIO_ACTIVE_HIGH>;	/* PE13 */
++	wake-gpios = <&pio 4 12 GPIO_ACTIVE_HIGH>;	/* PE12 */
++	status = "okay";
++};
++
++&spi0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&spi0_pc_pins>;
++	status = "okay";
++
++	flash@0 {
++		compatible = "jedec,spi-nor";
++		reg = <0>;
++		spi-max-frequency = <8000000>;
++	};
++};
++
++&ce {
++	status = "okay";
++};

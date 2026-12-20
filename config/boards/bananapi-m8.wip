@@ -1,0 +1,17 @@
+# Allwinner A733 (sun60iw2) octa-core, LPDDR5, GbE, HDMI, PCIe, USB3, WiFi5/BT (AP6256)
+BOARD_NAME="Banana Pi M8"
+BOARD_VENDOR="sinovoip"
+BOARDFAMILY="sun60iw2"
+BOARD_MAINTAINER=""
+INTRODUCED="2026"
+KERNEL_TARGET="edge"
+KERNEL_TEST_TARGET="edge"
+IMAGE_PARTITION_TABLE="msdos"
+HAS_VIDEO_OUTPUT="no" # HDMI is described in the DT; validate on hardware first
+
+BOOTCONFIG_EDGE="bananapi_m8_defconfig"
+BOOT_FDT_FILE="allwinner/sun60i-a733-bananapi-m8.dtb"
+
+# AP6256: Broadcom SDIO WiFi + UART Bluetooth
+MODULES="brcmfmac brcmutil hci_uart btbcm"
+PACKAGE_LIST_BOARD="rfkill bluetooth bluez bluez-tools wireless-regdb"
