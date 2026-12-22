@@ -31,19 +31,36 @@ function pre_customize_image__500_npu_teflon() {
 	local mesa_cache="${NPU_MESA_CACHE:-${SRC}/cache/sources/npu-mesa}"
 
 	# Build dependencies (native arm64 compile inside the chroot) plus the
-	# runtime libraries libteflon.so actually links against: z, drm, expat.
+	# runtime libraries libteflon.so links against: z, drm, expat.
 	display_alert "NPU Teflon" "installing build and runtime dependencies" "info"
-	# Only what this Mesa configuration needs: gbm, EGL, GLX and the X11/
-	# Wayland platforms are disabled, so libgbm-dev (which conflicts with the
-	# image's newer libgbm1), libglvnd-dev, libwayland-dev, libx11-dev and
-	# libxcb1-dev are not installed. libteflon.so links z, drm and expat only.
-	# PyYAML is a hard meson requirement; pycparser generates the etnaviv hwdb.
+	# Only what this Mesa configuration needs. gbm, EGL, GLX and the X11/
+	# Wayland platforms are disabled. PyYAML is a hard meson requirement and
+	# pycparser generates the etnaviv hwdb.
 	chroot_sdcard_apt_get_install \
 		meson ninja-build pkg-config bison flex \
 		python3-mako python3-pycparser python3-yaml \
-		libdrm-dev libexpat1-dev zlib1g-dev \
 		gcc g++ make git ca-certificates python3-pip
 	chroot_sdcard_apt_get_install libdrm2 libexpat1 zlib1g
+
+	# The image can ship newer runtime libraries than the ones the trixie
+	# -dev packages depend on (the A733 GPU stack does), and apt refuses the
+	# implied downgrade. Then extract headers, pkg-config files and linker
+	# symlinks from the .deb; the runtime library stays untouched.
+	local dev_pkg
+	for dev_pkg in libdrm-dev libexpat1-dev zlib1g-dev; do
+		if chroot_sdcard "apt-get install -y --no-install-recommends ${dev_pkg}"; then
+			continue
+		fi
+		display_alert "NPU Teflon" "${dev_pkg}: newer runtime library in the image, extracting from the .deb" "wrn"
+		chroot_sdcard "set -e; cd /tmp; rm -rf devpkg; mkdir devpkg; cd devpkg; \
+			apt-get download ${dev_pkg}; dpkg-deb -x ${dev_pkg}_*.deb root; \
+			cp -a root/usr/include/. /usr/include/; \
+			if [ -d root/usr/lib/aarch64-linux-gnu/pkgconfig ]; then \
+				cp -an root/usr/lib/aarch64-linux-gnu/pkgconfig/. /usr/lib/aarch64-linux-gnu/pkgconfig/; \
+			fi; \
+			cp -an root/usr/lib/aarch64-linux-gnu/*.so /usr/lib/aarch64-linux-gnu/ 2>/dev/null || true; \
+			cd /tmp; rm -rf devpkg"
+	done
 
 	# --- Mesa source: cached on the host, pinned commit -------------------
 	display_alert "NPU Teflon" "fetching Mesa ${mesa_branch} (${mesa_repo})" "info"
