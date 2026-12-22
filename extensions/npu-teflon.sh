@@ -33,12 +33,16 @@ function pre_customize_image__500_npu_teflon() {
 	# Build dependencies (native arm64 compile inside the chroot) plus the
 	# runtime libraries libteflon.so actually links against: z, drm, expat.
 	display_alert "NPU Teflon" "installing build and runtime dependencies" "info"
+	# Only what this Mesa configuration needs: gbm, EGL, GLX and the X11/
+	# Wayland platforms are disabled, so libgbm-dev (which conflicts with the
+	# image's newer libgbm1), libglvnd-dev, libwayland-dev, libx11-dev and
+	# libxcb1-dev are not installed. libteflon.so links z, drm and expat only.
+	# PyYAML is a hard meson requirement; pycparser generates the etnaviv hwdb.
 	chroot_sdcard_apt_get_install \
 		meson ninja-build pkg-config bison flex \
-		python3-mako python3-pycparser python3-yaml python3-numpy \
-		libdrm-dev libexpat1-dev zlib1g-dev libzstd-dev liblz4-dev \
-		libglvnd-dev libgbm-dev libwayland-dev libx11-dev libxcb1-dev \
-		libudev-dev libelf-dev gcc g++ make git ca-certificates python3-pip
+		python3-mako python3-pycparser python3-yaml \
+		libdrm-dev libexpat1-dev zlib1g-dev \
+		gcc g++ make git ca-certificates python3-pip
 	chroot_sdcard_apt_get_install libdrm2 libexpat1 zlib1g
 
 	# --- Mesa source: cached on the host, pinned commit -------------------
