@@ -84,13 +84,21 @@ function pre_customize_image__500_npu_teflon() {
 	display_alert "NPU Teflon" "Mesa at $(git -C "${mesa_cache}" rev-parse --short HEAD)" "info"
 
 	# --- Required fix: 9-byte weight padding is not a power of two ---------
+	# A zero-context patch, applied with --unidiff-zero, so the hunk does not
+	# depend on surrounding lines.
 	local nn_v8="${mesa_cache}/src/gallium/drivers/etnaviv/etnaviv_ml_nn_v8.c"
-	if grep -q 'ALIGN_NPOT(input_channels \* operation->weight_height' "${nn_v8}"; then
+	if grep -q 'ALIGN_NPOT(input_channels' "${nn_v8}"; then
 		display_alert "NPU Teflon" "ALIGN_NPOT weight padding fix already present" "debug"
 	elif grep -q 'align(input_channels \* operation->weight_height \* operation->weight_width, 9)' "${nn_v8}"; then
-		run_host_command_logged sed -i \
-			's/align(input_channels \* operation->weight_height \* operation->weight_width, 9)/ALIGN_NPOT(input_channels * operation->weight_height * operation->weight_width, 9)/' \
-			"${nn_v8}"
+		cat > "${mesa_cache}/align-npot.patch" <<-'EOPATCH'
+			--- a/src/gallium/drivers/etnaviv/etnaviv_ml_nn_v8.c
+			+++ b/src/gallium/drivers/etnaviv/etnaviv_ml_nn_v8.c
+			@@ -761 +761 @@
+			-   unsigned kernel_bytes = align(input_channels * operation->weight_height * operation->weight_width, 9);
+			+   unsigned kernel_bytes = ALIGN_NPOT(input_channels * operation->weight_height * operation->weight_width, 9);
+		EOPATCH
+		run_host_command_logged git -C "${mesa_cache}" apply --unidiff-zero align-npot.patch
+		run_host_command_logged rm -f "${mesa_cache}/align-npot.patch"
 		display_alert "NPU Teflon" "applied ALIGN_NPOT weight padding fix" "info"
 	else
 		exit_with_error "NPU Teflon: cannot find the 9-byte weight padding line in ${nn_v8}"
